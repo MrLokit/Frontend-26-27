@@ -20,3 +20,29 @@
     font-size: 14px;
     color: #555;
 }
+
+.divider {
+    border: 0;
+    border-top: 1px solid #eee;
+    margin: 16px 0;
+}
+
+.subtitle {
+    font-size: 14px;
+    color: #333;
+    margin-bottom: 8px;
+}
+
+.addObjectForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.customInput {
+    padding: 8px 12px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+    font-family: inherit;
+}

@@ -14,7 +14,6 @@ function SlideList({ presentation }: SlideListProps) {
 
     // Обработчик правого клика
     const handleContextMenu = (e: React.MouseEvent, slideId: string) => {
-        // Отменяем стандартное контекстное меню браузера
         e.preventDefault();
 
         const isConfirmed = window.confirm('Удалить этот слайд?');

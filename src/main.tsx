@@ -1,5 +1,5 @@
 import { createRoot } from 'react-dom/client';
-import { App } from './components/App.js';
+import { App } from './views/App.js';
 import { addEditorChangeHandler, setInitialState, getState } from './editor.js';
 import { createTestPresentation } from './data.js';
 

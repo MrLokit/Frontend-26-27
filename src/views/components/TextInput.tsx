@@ -16,9 +16,7 @@ function TextInput({
     className = '' 
 }: TextInputProps) {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        if (onChange) {
-            onChange(e.target.value);
-        }
+        onChange?.(e.target.value);
     };
 
     const inputClassName = `${styles.input} ${className}`.trim();

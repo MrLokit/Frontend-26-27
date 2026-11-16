@@ -3,8 +3,8 @@ import type { Presentation } from '../index.js';
 import { dispatch, setPreviewMode } from '../editor.js';
 import { updatePresentationName, savePresentation } from '../functions/presentation.js';
 import { addSlide } from '../functions/slide.js';
-import { Button } from './Button.js';
-import { TextInput } from './TextInput.js';
+import { Button } from './components/Button.js';
+import { TextInput } from './components/TextInput.js';
 import styles from './Toolbar.module.css';
 
 interface ToolbarProps {

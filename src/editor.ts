@@ -1,4 +1,5 @@
 import type { Presentation } from './index.js';
+import type { Slide } from './index.js';
 
 /* Текущее состояние презентации.
    Хранится в модуле, чтобы быть доступным из любого места приложения. */
@@ -34,6 +35,24 @@ function dispatch(modifier: Modifier, params: any = null): void {
     }
 
     currentPresentation = modifier(currentPresentation, params);
+
+    if (editorChangeHandler) {
+        editorChangeHandler();
+    }
+}
+
+function dispatchToSlide(slideId: string, modifier: (slide: Slide, params: any) => Slide, params: any = null): void {
+/* Изменяет конкретный слайд */
+    if (!currentPresentation) return;
+
+    const newSlides = currentPresentation.slides.map(slide => {
+        if (slide.id === slideId) {
+            return modifier(slide, params);
+        }
+        return slide;
+    });
+
+    currentPresentation = { ...currentPresentation, slides: newSlides };
 
     if (editorChangeHandler) {
         editorChangeHandler();
@@ -94,6 +113,7 @@ export {
     setInitialState,
     getState,
     dispatch,
+    dispatchToSlide,
     addEditorChangeHandler,
     setPreviewMode, 
     getPreviewMode,
