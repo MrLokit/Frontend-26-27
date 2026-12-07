@@ -8,6 +8,10 @@
     border-radius: 8px;
 }
 
+.editorCanvas {
+    overflow: visible;
+}
+
 .thumbnail {
     width: 160px;
     height: 90px;

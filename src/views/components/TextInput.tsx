@@ -6,6 +6,8 @@ interface TextInputProps {
     type?: 'text' | 'color' | 'number';
     onChange?: (value: string) => void;
     className?: string;
+    onFocus?: () => void;
+    onBlur?: () => void;
 }
 
 function TextInput({ 
@@ -13,7 +15,9 @@ function TextInput({
     placeholder = '', 
     type = 'text', 
     onChange, 
-    className = '' 
+    className = '',
+    onFocus,
+    onBlur
 }: TextInputProps) {
     const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         onChange?.(e.target.value);
@@ -28,6 +32,8 @@ function TextInput({
             value={value}
             placeholder={placeholder}
             onChange={handleChange}
+            onFocus={onFocus}
+            onBlur={onBlur}
         />
     );
 }

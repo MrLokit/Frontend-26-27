@@ -4,8 +4,21 @@
     word-break: break-word;
     margin: 0;
     padding: 0;
+    user-select: none; 
 }
 
 .imageObject {
-    object-fit: cover;
+    object-fit: fill;
+}
+
+.resizeHandle {
+    position: absolute;
+    right: -5px;
+    bottom: -5px;
+    width: 10px;
+    height: 10px;
+    background-color: #007bff;
+    border: 1px solid white;
+    border-radius: 2px;
+    cursor: nwse-resize;
 }
