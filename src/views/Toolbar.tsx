@@ -1,27 +1,24 @@
-// Верхняя панель
-import type { Presentation } from '../index.js';
-import { dispatch, setPreviewMode } from '../editor.js';
-import { updatePresentationName } from '../functions/presentation.js';
-import { addSlide } from '../functions/slide.js';
+import { useAppDispatch, useAppSelector } from '../store/hooks.js';
+import { addSlide, updatePresentationName, setPreviewMode, undo, redo } from '../store/slices/presentationSlice.js';
+import { getPresentation, getCanUndo, getCanRedo } from '../store/slices/selectors.js';
 import { usePdfExport } from '../hooks/usePdfExport.js';
 import { Button } from './components/Button.js';
 import { TextInput } from './components/TextInput.js';
 import { SlidePreview } from './SlidePreview.js';
 import styles from './Toolbar.module.css';
 
-interface ToolbarProps {
-    presentation: Presentation;
-    canUndo: boolean;
-    canRedo: boolean;
-    onUndo: () => void;
-    onRedo: () => void;
-}
-
-function Toolbar({ presentation, canUndo, canRedo, onUndo, onRedo }: ToolbarProps) {
+function Toolbar() {
+    const dispatch = useAppDispatch();
     const { exportToPdf } = usePdfExport();
+    
+    const presentation = useAppSelector(getPresentation);
+    const canUndo = useAppSelector(getCanUndo);
+    const canRedo = useAppSelector(getCanRedo);
+
+    if (!presentation) return null;
 
     const handleNameChange = (newName: string) => {
-        dispatch(updatePresentationName, newName, true); 
+        dispatch(updatePresentationName(newName)); 
     };
 
     return (
@@ -31,18 +28,14 @@ function Toolbar({ presentation, canUndo, canRedo, onUndo, onRedo }: ToolbarProp
                     <span className={styles.logo}>Presentation Maker</span>
                 </div>
                 <div className={styles.center}>
-                    <TextInput 
-                        value={presentation.name} 
-                        className={styles.nameInput} 
-                        onChange={handleNameChange} 
-                    />
+                    <TextInput value={presentation.name} className={styles.nameInput} onChange={handleNameChange} />
                 </div>
                 <div className={styles.right} style={{ display: 'flex', gap: '8px' }}>
-                    <Button text="← Отменить" onClick={onUndo} disabled={!canUndo} />
-                    <Button text="Вернуть →" onClick={onRedo} disabled={!canRedo} />
-                    <Button text="+ Слайд" onClick={() => dispatch(addSlide)} />
+                    <Button text="← Отменить" onClick={() => dispatch(undo())} disabled={!canUndo} />
+                    <Button text="Вернуть →" onClick={() => dispatch(redo())} disabled={!canRedo} />
+                    <Button text="+ Слайд" onClick={() => dispatch(addSlide({ slideName: 'Новый слайд' }))} />
                     <Button text="Экспорт PDF" onClick={() => exportToPdf(presentation)} />
-                    <Button text="Просмотр" onClick={() => setPreviewMode(true)} /> 
+                    <Button text="Просмотр" onClick={() => dispatch(setPreviewMode(true))} /> 
                 </div>
             </div>
 

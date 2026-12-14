@@ -1,7 +1,7 @@
 // Левая колонка с миниатюрами
 import type { Presentation } from '../index.js';
-import { setActiveSlideId, getActiveSlideId, dispatch } from '../editor.js';
-import { removeSlides } from '../functions/slide.js';
+import { useAppDispatch, useAppSelector } from '../store/hooks.js';
+import { setActiveSlide, removeSlides } from '../store/slices/presentationSlice.js';
 import { SlidePreview } from './SlidePreview.js';
 import styles from './SlideList.module.css';
 
@@ -10,24 +10,13 @@ interface SlideListProps {
 }
 
 function SlideList({ presentation }: SlideListProps) {
-    const activeId = getActiveSlideId();
+    const dispatch = useAppDispatch();
+    const activeId = useAppSelector(state => state.presentation.activeSlideId);
 
-    // Обработчик правого клика
     const handleContextMenu = (e: React.MouseEvent, slideId: string) => {
         e.preventDefault();
-
-        const isConfirmed = window.confirm('Удалить этот слайд?');
-        
-        if (isConfirmed) {
-            // Если удаляем текущий активный слайд, то переключаемся на первый оставшийся
-            if (activeId === slideId) {
-                const remainingSlides = presentation.slides.filter(s => s.id !== slideId);
-                if (remainingSlides.length > 0) {
-                    setActiveSlideId(remainingSlides[0].id);
-                }
-            }
-            
-            dispatch(removeSlides, [slideId]);
+        if (window.confirm('Удалить этот слайд?')) {
+            dispatch(removeSlides({ slideIds: [slideId] }));
         }
     };
 
@@ -37,13 +26,12 @@ function SlideList({ presentation }: SlideListProps) {
             <div className={styles.list}>
                 {presentation.slides.map((slide, index) => {
                     const isActive = slide.id === activeId;
-
                     return (
                         <div 
                             key={slide.id} 
                             className={`${styles.slideItem} ${isActive ? styles.active : ''}`}
-                            onClick={() => setActiveSlideId(slide.id)}
-                            onContextMenu={(e) => handleContextMenu(e, slide.id)} 
+                            onClick={() => dispatch(setActiveSlide(slide.id))}
+                            onContextMenu={(e) => handleContextMenu(e, slide.id)}
                         >
                             <span className={styles.slideNumber}>{index + 1}</span>
                             <SlidePreview slide={slide} isThumbnail={true} />

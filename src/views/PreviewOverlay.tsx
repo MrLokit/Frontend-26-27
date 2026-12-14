@@ -1,5 +1,5 @@
+import { useState } from 'react';
 import type { Presentation } from '../index.js';
-import { getPreviewSlideIndex, setPreviewSlideIndex } from '../editor.js';
 import { SlidePreview } from './SlidePreview.js';
 import styles from './PreviewOverlay.module.css';
 
@@ -9,24 +9,19 @@ interface PreviewOverlayProps {
 }
 
 function PreviewOverlay({ presentation, onClose }: PreviewOverlayProps) {
-    const currentIndex = getPreviewSlideIndex();
+    const [currentIndex, setCurrentIndex] = useState(0);
+    
     const totalSlides = presentation.slides.length;
     const currentSlide = presentation.slides[currentIndex];
 
-    if (!currentSlide) {
-        return null;
-    }
+    if (!currentSlide) return null;
 
     const handlePrev = () => {
-        if (currentIndex > 0) {
-            setPreviewSlideIndex(currentIndex - 1);
-        }
+        if (currentIndex > 0) setCurrentIndex(currentIndex - 1);
     };
 
     const handleNext = () => {
-        if (currentIndex < totalSlides - 1) {
-            setPreviewSlideIndex(currentIndex + 1);
-        }
+        if (currentIndex < totalSlides - 1) setCurrentIndex(currentIndex + 1);
     };
 
     return (
@@ -40,34 +35,15 @@ function PreviewOverlay({ presentation, onClose }: PreviewOverlayProps) {
             }}
         >
             <div className={styles.topBar}>
-                <span className={styles.counter}>
-                    {currentIndex + 1} / {totalSlides}
-                </span>
-                <button className={styles.closeBtn} onClick={onClose}>
-                    Закрыть (Esc)
-                </button>
+                <span className={styles.counter}>{currentIndex + 1} / {totalSlides}</span>
+                <button className={styles.closeBtn} onClick={onClose}>Закрыть (Esc)</button>
             </div>
-
             <div className={styles.content}>
-                <button 
-                    className={styles.navBtn} 
-                    onClick={handlePrev} 
-                    disabled={currentIndex === 0}
-                >
-                    Назад
-                </button>
-
+                <button className={styles.navBtn} onClick={handlePrev} disabled={currentIndex === 0}>← Назад</button>
                 <div className={styles.slideWrapper}>
                     <SlidePreview slide={currentSlide} />
                 </div>
-
-                <button 
-                    className={styles.navBtn} 
-                    onClick={handleNext} 
-                    disabled={currentIndex === totalSlides - 1}
-                >
-                    Далее
-                </button>
+                <button className={styles.navBtn} onClick={handleNext} disabled={currentIndex === totalSlides - 1}>Далее →</button>
             </div>
         </div>
     );

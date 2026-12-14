@@ -1,9 +1,16 @@
 // Информация о слайде
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Slide, SlideObject } from '../index.js';
-import { dispatchToSlide } from '../editor.js';
-import { addTextBox, addImageObject, updateTextBoxStyle } from '../functions/objects.js';
-import { setSlideBackgroundColor, setSlideBackgroundImage, setSlideBackgroundGradient, clearSlideBackground } from '../functions/slide.js';
+import { useAppDispatch } from '../store/hooks.js';
+import { 
+    addTextBox, 
+    addImageObject, 
+    updateTextBoxStyle,
+    setSlideBackgroundColor,
+    setSlideBackgroundImage,
+    setSlideBackgroundGradient,
+    clearSlideBackground
+} from '../store/slices/presentationSlice.js';
 import { Button } from './components/Button.js';
 import styles from './SlideProperties.module.css';
 
@@ -13,9 +20,12 @@ interface SlidePropertiesProps {
 }
 
 function SlideProperties({ slide, selectedObject }: SlidePropertiesProps) {
+    const dispatch = useAppDispatch();
+
     const [fontFamily, setFontFamily] = useState('Arial');
     const [fontSize, setFontSize] = useState(24);
     const [fontColor, setFontColor] = useState('#000000');
+    const [localFontColor, setLocalFontColor] = useState<string | null>(null);
 
     const [gradColor1, setGradColor1] = useState('#ff9a9e');
     const [gradColor2, setGradColor2] = useState('#fecfef');
@@ -28,97 +38,89 @@ function SlideProperties({ slide, selectedObject }: SlidePropertiesProps) {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const bgInputRef = useRef<HTMLInputElement>(null);
 
-    const handleBgColorChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        setLocalBgColor(e.target.value); 
-    };
-
+    const handleBgColorChange = (e: React.ChangeEvent<HTMLInputElement>) => setLocalBgColor(e.target.value);
     const handleBgColorCommit = () => {
         if (localBgColor) {
-            dispatchToSlide(slide.id, setSlideBackgroundColor, localBgColor); 
-            setLocalBgColor(null); 
+            dispatch(setSlideBackgroundColor({ slideId: slide.id, color: localBgColor }));
+            setLocalBgColor(null);
         }
     };
 
     const handleBgFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-
         const reader = new FileReader();
         reader.onload = (event) => {
-            const base64String = event.target?.result as string;
-            dispatchToSlide(slide.id, setSlideBackgroundImage, base64String);
+            dispatch(setSlideBackgroundImage({ slideId: slide.id, imageUrl: event.target?.result as string }));
         };
         reader.readAsDataURL(file);
         e.target.value = '';
-    }, [slide.id]);
+    }, [slide.id, dispatch]);
 
     const handleGradientChange = () => {
-        dispatchToSlide(slide.id, (s: Slide, p: any) => setSlideBackgroundGradient(s, p.colors, p.angle), {
-            colors: [gradColor1, gradColor2],
-            angle: gradAngle
-        });
+        dispatch(setSlideBackgroundGradient({ 
+            slideId: slide.id, 
+            colors: [gradColor1, gradColor2], 
+            angle: gradAngle 
+        }));
     };
 
-    const handleClearBg = () => {
-        dispatchToSlide(slide.id, clearSlideBackground, null);
-    };
+    const handleClearBg = () => dispatch(clearSlideBackground({ slideId: slide.id }));
 
     useEffect(() => {
         if (textObject) {
             setFontFamily(textObject.fontFamily);
             setFontSize(textObject.fontSize);
             setFontColor(textObject.fontColor);
+            setLocalFontColor(null); 
         }
     }, [textObject?.id]);
 
     const applyStyle = (newFamily: string, newSize: number, newColor: string) => {
         if (!textObject) return;
-        dispatchToSlide(slide.id, (s: Slide, p: any) => updateTextBoxStyle(s, p.id, p.fontFamily, p.fontSize, p.fontColor), { 
-            id: textObject.id, fontFamily: newFamily, fontSize: newSize, fontColor: newColor 
-        });
+        dispatch(updateTextBoxStyle({ 
+            slideId: slide.id, 
+            objectId: textObject.id, 
+            fontFamily: newFamily, 
+            fontSize: newSize, 
+            fontColor: newColor 
+        }));
     };
 
     const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-
         const reader = new FileReader();
         reader.onload = (event) => {
-            const base64String = event.target?.result as string;
-            dispatchToSlide(slide.id, addImageObject, {
-                url: base64String,
-                x: 200,
-                y: 150,
-                width: 300,
-                height: 200,
-            });
+            dispatch(addImageObject({ 
+                slideId: slide.id, 
+                data: { url: event.target?.result as string, x: 200, y: 150, width: 300, height: 200 } 
+            }));
         };
         reader.readAsDataURL(file);
         e.target.value = '';
-    }, [slide.id]);
+    }, [slide.id, dispatch]);
 
     const handleAddText = () => {
         const input = document.getElementById('new-text-input') as HTMLInputElement;
         const text = input ? input.value : '';
         if (!text.trim()) return alert('Введите текст!');
 
-        dispatchToSlide(slide.id, addTextBox, {
-            content: text, x: 50, y: 50, width: 300, height: 40,
-            fontFamily: 'Arial', fontSize: 24, fontColor: '#000000',
-        });
+        dispatch(addTextBox({ 
+            slideId: slide.id, 
+            data: { content: text, x: 50, y: 50, width: 300, height: 40, fontFamily: 'Arial', fontSize: 24, fontColor: '#000000' } 
+        }));
         input.value = '';
     };
 
     return (
         <div className={styles.properties}>
             <h3 className={styles.title}>Свойства слайда</h3>
-            
             <div className={styles.field}><label>Фон:</label><span>{slide.background.type}</span></div>
             <div className={styles.field}><label>Объектов:</label><span>{slide.objects.length}</span></div>
             
             <hr className={styles.divider} />
 
-            {/* Панель свойств текста */}
             {textObject && (
                 <div style={{ marginBottom: '16px', padding: '12px', background: '#f0f0f0', borderRadius: '8px' }}>
                     <h4 className={styles.subtitle}>Свойства текста</h4>
@@ -132,54 +134,53 @@ function SlideProperties({ slide, selectedObject }: SlidePropertiesProps) {
                             <option value="Verdana">Verdana</option>
                         </select>
                     </div>
-
                     <div style={{ marginBottom: '8px', display: 'flex', gap: '4px', alignItems: 'center' }}>
                         <button className={styles.customInput} onClick={() => { const s = Math.max(8, fontSize - 2); setFontSize(s); applyStyle(fontFamily, s, fontColor); }}>-</button>
                         <input type="number" value={fontSize} onChange={(e) => { const val = Math.min(200, Math.max(8, Number(e.target.value))); setFontSize(val); applyStyle(fontFamily, val, fontColor); }} style={{ width: '60px', textAlign: 'center', padding: '4px' }} min="8" max="200" />
                         <button className={styles.customInput} onClick={() => { const s = Math.min(200, fontSize + 2); setFontSize(s); applyStyle(fontFamily, s, fontColor); }}>+</button>
                     </div>
-
                     <div>
                         <label style={{ display: 'block', fontSize: '12px' }}>Цвет:</label>
-                        <input type="color" value={fontColor} onChange={(e) => { setFontColor(e.target.value); applyStyle(fontFamily, fontSize, e.target.value); }} style={{ width: '100%', height: '30px', padding: 0, border: 'none' }} />
+                        <input 
+                            type="color" 
+                            value={localFontColor ?? fontColor} 
+                            onChange={(e) => setLocalFontColor(e.target.value)} 
+                            onMouseUp={() => {
+                                if (localFontColor) {
+                                    setFontColor(localFontColor);
+                                    applyStyle(fontFamily, fontSize, localFontColor);
+                                    setLocalFontColor(null);
+                                }
+                            }}
+                            onBlur={() => {
+                                if (localFontColor) {
+                                    setFontColor(localFontColor);
+                                    applyStyle(fontFamily, fontSize, localFontColor);
+                                    setLocalFontColor(null);
+                                }
+                            }}
+                            style={{ width: '100%', height: '30px', padding: 0, border: 'none' }} 
+                        />
                     </div>
                 </div>
             )}
 
-            {/* Панель редактирования фона */}
             {!selectedObject && (
                 <div style={{ marginBottom: '16px', padding: '12px', background: '#f0f0f0', borderRadius: '8px' }}>
                     <h4 className={styles.subtitle}>Настройки фона</h4>
-                    
-                    {/* Сплошной цвет */}
                     <div style={{ marginBottom: '8px' }}>
                         <label style={{ display: 'block', fontSize: '12px' }}>Цвет фона:</label>
-                        <input 
-                            type="color" 
-                            value={localBgColor ?? (slide.background.type === 'color' ? slide.background.color : '#ffffff')} 
-                            onChange={handleBgColorChange} 
-                            onMouseUp={handleBgColorCommit} 
-                            onBlur={handleBgColorCommit}
-                            style={{ width: '100%', height: '30px', padding: 0, border: 'none' }} 
-                        />
+                        <input type="color" value={localBgColor ?? (slide.background.type === 'color' ? slide.background.color : '#ffffff')} onChange={handleBgColorChange} onMouseUp={handleBgColorCommit} onBlur={handleBgColorCommit} style={{ width: '100%', height: '30px', padding: 0, border: 'none' }} />
                     </div>
-
                     <div style={{ marginBottom: '8px' }}>
                         <input type="file" accept="image/*" ref={bgInputRef} onChange={handleBgFileChange} style={{ display: 'none' }} />
                         <Button text="Добавить фон-картинку" onClick={() => bgInputRef.current?.click()} />
                     </div>
-
                      <div style={{ marginBottom: '16px', paddingTop: '8px', borderTop: '1px solid #ddd' }}>
                         <label style={{ display: 'block', fontSize: '12px', marginBottom: '4px' }}>Градиент:</label>
                         <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-                            <div style={{ flex: 1 }}>
-                                <label style={{ fontSize: '10px', color: '#666' }}>Цвет 1</label>
-                                <input type="color" value={gradColor1} onChange={(e) => setGradColor1(e.target.value)} style={{ width: '100%', height: '25px', padding: 0, border: 'none' }} />
-                            </div>
-                            <div style={{ flex: 1 }}>
-                                <label style={{ fontSize: '10px', color: '#666' }}>Цвет 2</label>
-                                <input type="color" value={gradColor2} onChange={(e) => setGradColor2(e.target.value)} style={{ width: '100%', height: '25px', padding: 0, border: 'none' }} />
-                            </div>
+                            <div style={{ flex: 1 }}><label style={{ fontSize: '10px', color: '#666' }}>Цвет 1</label><input type="color" value={gradColor1} onChange={(e) => setGradColor1(e.target.value)} style={{ width: '100%', height: '25px', padding: 0, border: 'none' }} /></div>
+                            <div style={{ flex: 1 }}><label style={{ fontSize: '10px', color: '#666' }}>Цвет 2</label><input type="color" value={gradColor2} onChange={(e) => setGradColor2(e.target.value)} style={{ width: '100%', height: '25px', padding: 0, border: 'none' }} /></div>
                         </div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                             <label style={{ fontSize: '12px', flex: 1 }}>Угол: {gradAngle}°</label>
@@ -187,21 +188,16 @@ function SlideProperties({ slide, selectedObject }: SlidePropertiesProps) {
                         </div>
                         <Button text="Применить градиент" onClick={handleGradientChange} />
                     </div>
-
-                    <div>
-                        <Button text="Убрать фон" onClick={handleClearBg} />
-                    </div>
+                    <div><Button text="Убрать фон" onClick={handleClearBg} /></div>
                 </div>
             )}
 
             <hr className={styles.divider} />
-
             <h4 className={styles.subtitle}>Добавить текст</h4>
             <div className={styles.addObjectForm}>
                 <input id="new-text-input" className={styles.customInput} placeholder="Введите текст..." />
                 <Button text="+ Добавить" onClick={handleAddText} />
             </div>
-
             <h4 className={styles.subtitle} style={{ marginTop: '16px' }}>Добавить картинку</h4>
             <div className={styles.addObjectForm}>
                 <input type="file" accept="image/*" ref={fileInputRef} onChange={handleFileChange} style={{ display: 'none' }} />
