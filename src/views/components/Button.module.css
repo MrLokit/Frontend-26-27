@@ -8,6 +8,8 @@
     font-size: 14px;
     font-family: inherit;
     transition: background-color 0.2s;
+    white-space: nowrap;
+    flex-shrink: 0;
 }
 
 .button:hover {

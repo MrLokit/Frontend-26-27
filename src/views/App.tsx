@@ -1,47 +1,46 @@
-import { useEffect } from 'react';
-import { useAppSelector, useAppDispatch } from '../store/hooks.js';
-import { setPreviewMode, undo, redo } from '../store/slices/presentationSlice.js';
-import { Toolbar } from './Toolbar.js';
-import { SlideList } from './SlideList.js';
-import { Workspace } from './Workspace.js';
-import { PreviewOverlay } from './PreviewOverlay.js';
-import { getPresentation, getIsPreviewMode } from '../store/slices/selectors.js';
-import styles from './App.module.css';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { LoginPage } from '../pages/LoginPage.js';
+import { RegisterPage } from '../pages/RegisterPage.js';
+import { PresentationsPage } from '../pages/PresentationsPage.js';
+import { EditorPage } from '../pages/EditorPage.js';
+import { ViewPage } from '../pages/ViewPage.js';
+import { ProtectedRoute } from './components/ProtectedRoute.js';
+import { ToastContainer } from './components/ToastContainer.js';
 
 function App() {
-    const presentation = useAppSelector(getPresentation);
-    const isPreviewMode = useAppSelector(getIsPreviewMode);
-    const dispatch = useAppDispatch();
-
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.ctrlKey && e.key.toLowerCase() === 'z') {
-                e.preventDefault();
-                dispatch(undo());
-            }
-            if (e.ctrlKey && e.key.toLowerCase() === 'y') {
-                e.preventDefault();
-                dispatch(redo());
-            }
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [dispatch]);
-
-    if (!presentation) return <div>Загрузка...</div>;
-
-    if (isPreviewMode) {
-        return <PreviewOverlay presentation={presentation} onClose={() => dispatch(setPreviewMode(false))} />;
-    }
-
     return (
-        <div className={styles.appContainer}>
-            <Toolbar />
-            <div className={styles.mainArea}>
-                <SlideList presentation={presentation} />
-                <Workspace />
-            </div>
-        </div>
+        <BrowserRouter>
+            <Routes>
+                <Route path="/login" element={<LoginPage />} />
+                <Route path="/register" element={<RegisterPage />} />
+                <Route
+                    path="/"
+                    element={
+                        <ProtectedRoute>
+                            <PresentationsPage />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/editor/:id?"
+                    element={
+                        <ProtectedRoute>
+                            <EditorPage />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route
+                    path="/view/:id"
+                    element={
+                        <ProtectedRoute>
+                            <ViewPage />
+                        </ProtectedRoute>
+                    }
+                />
+                <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+            <ToastContainer />
+        </BrowserRouter>
     );
 }
 

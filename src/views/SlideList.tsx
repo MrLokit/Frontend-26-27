@@ -1,7 +1,9 @@
 // Левая колонка с миниатюрами
 import type { Presentation } from '../index.js';
 import { useAppDispatch, useAppSelector } from '../store/hooks.js';
-import { setActiveSlide, removeSlides } from '../store/slices/presentationSlice.js';
+import { removeSlides } from '../store/slices/presentationSlice.js';
+import { setActiveSlide } from '../store/slices/viewSlice.js';
+import { getActiveSlideId } from '../store/slices/selectors.js';
 import { SlidePreview } from './SlidePreview.js';
 import styles from './SlideList.module.css';
 
@@ -11,7 +13,7 @@ interface SlideListProps {
 
 function SlideList({ presentation }: SlideListProps) {
     const dispatch = useAppDispatch();
-    const activeId = useAppSelector(state => state.presentation.activeSlideId);
+    const activeId = useAppSelector(getActiveSlideId);
 
     const handleContextMenu = (e: React.MouseEvent, slideId: string) => {
         e.preventDefault();

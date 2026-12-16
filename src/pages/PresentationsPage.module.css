@@ -1,0 +1,146 @@
+.container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 32px 20px;
+    font-family: 'Golos UI', Arial, sans-serif;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.title {
+    font-size: 28px;
+    color: #222;
+}
+
+.actions {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+}
+
+.createBtn {
+    background: #222;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 14px;
+}
+
+.logoutBtn {
+    background: #fff;
+    border: 1px solid #ccc;
+    padding: 10px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.message {
+    color: #666;
+    padding: 20px 0;
+}
+
+.error {
+    color: #d32f2f;
+    padding: 12px 0;
+}
+
+.list {
+    list-style: none;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.card {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 16px;
+    gap: 16px;
+}
+
+.cardLeft {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+.slidePreview {
+    position: relative;
+}
+
+.slideCount {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    font-size: 11px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    line-height: 1;
+}
+
+.info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.name {
+    font-size: 16px;
+    font-weight: 600;
+    color: #222;
+    text-decoration: none;
+}
+
+.meta {
+    font-size: 13px;
+    color: #888;
+}
+
+.cardActions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.btn,
+.btnSecondary {
+    padding: 8px 12px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-size: 13px;
+}
+
+.btn {
+    background: #007bff;
+    color: #fff;
+}
+
+.btnSecondary {
+    background: #f0f0f0;
+    color: #222;
+}
+
+.deleteBtn {
+    background: #fff;
+    border: 1px solid #d32f2f;
+    color: #d32f2f;
+    padding: 8px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+}

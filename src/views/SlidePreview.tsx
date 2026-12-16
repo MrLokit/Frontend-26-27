@@ -1,4 +1,3 @@
-// Рисует слайд
 import type { Slide } from '../index.js';
 import { SlideObject } from './SlideObject.js';
 import styles from './SlidePreview.module.css';
@@ -8,19 +7,25 @@ interface SlidePreviewProps {
     isThumbnail?: boolean;
     isEditor?: boolean;
     selectedIds?: string[];
+    editingTextId?: string | null;
     onObjectMouseDown?: (e: React.MouseEvent, objectId: string) => void;
-    onObjectResizeMouseDown?: (e: React.MouseEvent, objectId: string) => void; 
+    onObjectResizeMouseDown?: (e: React.MouseEvent, objectId: string) => void;
     onSlideMouseDown?: (e: React.MouseEvent) => void;
+    onStartEdit?: (objectId: string) => void;
+    onFinishEdit?: (objectId: string, newContent: string) => void;
 }
 
-function SlidePreview({ 
-    slide, 
-    isThumbnail = false, 
-    isEditor = false, 
-    selectedIds = [], 
+function SlidePreview({
+    slide,
+    isThumbnail = false,
+    isEditor = false,
+    selectedIds = [],
+    editingTextId = null,
     onObjectMouseDown,
     onObjectResizeMouseDown,
-    onSlideMouseDown 
+    onSlideMouseDown,
+    onStartEdit,
+    onFinishEdit,
 }: SlidePreviewProps) {
     const backgroundStyles: React.CSSProperties = {};
 
@@ -36,24 +41,34 @@ function SlidePreview({
         backgroundStyles.background = `linear-gradient(${angle}deg, ${colorsStr})`;
     }
 
-    const innerStyles: React.CSSProperties = isThumbnail 
-        ? { transform: 'scale(0.2)', transformOrigin: 'top left', width: '800px', height: '450px' } 
+    const innerStyles: React.CSSProperties = isThumbnail
+        ? {
+              transform: 'scale(0.2)',
+              transformOrigin: 'top left',
+              width: '800px',
+              height: '450px',
+          }
         : {};
 
     return (
-        <div 
-            className={`${styles.slide} ${isEditor ? styles.editorCanvas : ''} ${isThumbnail ? styles.thumbnail : ''}`} 
+        <div
+            className={`${styles.slide} ${isEditor ? styles.editorCanvas : ''} ${
+                isThumbnail ? styles.thumbnail : ''
+            }`}
             style={backgroundStyles}
             onMouseDown={onSlideMouseDown}
         >
             <div style={innerStyles}>
                 {slide.objects.map((obj) => (
-                    <SlideObject 
-                        key={obj.id} 
-                        object={obj} 
+                    <SlideObject
+                        key={obj.id}
+                        object={obj}
                         isSelected={selectedIds.includes(obj.id)}
+                        isEditing={editingTextId === obj.id}
                         onMouseDown={onObjectMouseDown}
                         onResizeMouseDown={onObjectResizeMouseDown}
+                        onStartEdit={onStartEdit}
+                        onFinishEdit={onFinishEdit}
                     />
                 ))}
             </div>

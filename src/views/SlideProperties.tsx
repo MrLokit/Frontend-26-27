@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Slide, SlideObject } from '../index.js';
 import { useAppDispatch } from '../store/hooks.js';
+import { uploadSlideImage } from '../services/storage.js';
 import { 
     addTextBox, 
     addImageObject, 
@@ -46,14 +47,21 @@ function SlideProperties({ slide, selectedObject }: SlidePropertiesProps) {
         }
     };
 
-    const handleBgFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleBgFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            dispatch(setSlideBackgroundImage({ slideId: slide.id, imageUrl: event.target?.result as string }));
-        };
-        reader.readAsDataURL(file);
+
+        try {
+            const url = await uploadSlideImage(file);
+
+            dispatch(setSlideBackgroundImage({
+                slideId: slide.id,
+                imageUrl: url,
+            }));
+        } catch (err) {
+            console.error('Ошибка загрузки фона:', err);
+        }
+
         e.target.value = '';
     }, [slide.id, dispatch]);
 
@@ -87,17 +95,27 @@ function SlideProperties({ slide, selectedObject }: SlidePropertiesProps) {
         }));
     };
 
-    const handleFileChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0];
         if (!file) return;
-        const reader = new FileReader();
-        reader.onload = (event) => {
-            dispatch(addImageObject({ 
-                slideId: slide.id, 
-                data: { url: event.target?.result as string, x: 200, y: 150, width: 300, height: 200 } 
+
+        try {
+            const url = await uploadSlideImage(file);
+
+            dispatch(addImageObject({
+                slideId: slide.id,
+                data: {
+                    url,
+                    x: 200,
+                    y: 150,
+                    width: 300,
+                    height: 200,
+                },
             }));
-        };
-        reader.readAsDataURL(file);
+        } catch (err) {
+            console.error('Ошибка загрузки изображения:', err);
+        }
+
         e.target.value = '';
     }, [slide.id, dispatch]);
 

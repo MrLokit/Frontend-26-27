@@ -1,15 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
 import type { SlideObject } from '../index.js';
 import { useAppDispatch, useAppSelector } from '../store/hooks.js';
-import { 
-    removeObject, 
-    moveObject, 
-    resizeObject,
-    setSelectedObjectIds,
+import { getActiveSlide, getSelectedObjectIds, getEditingTextId } from '../store/slices/selectors.js';
+import {
+    clearSelection,
     toggleSelectObject,
-    clearSelection
+    setSelectedObjectIds,
+    setEditingTextId,
+} from '../store/slices/viewSlice.js';
+import {
+    updateTextBoxContent,
+    removeObjects,
+    moveObjects,
+    resizeObject,
 } from '../store/slices/presentationSlice.js';
-import { getActiveSlide, getSelectedObjectIds } from '../store/slices/selectors.js';
 import { SlidePreview } from './SlidePreview.js';
 import { SlideProperties } from './SlideProperties.js';
 import styles from './Workspace.module.css';
@@ -19,6 +23,7 @@ function Workspace() {
     
     const activeSlide = useAppSelector(getActiveSlide);
     const selectedIds = useAppSelector(getSelectedObjectIds);
+    const editingTextId = useAppSelector(getEditingTextId);
     
     const [previewObjects, setPreviewObjects] = useState<SlideObject[] | null>(null);
 
@@ -32,16 +37,16 @@ function Workspace() {
 
     useEffect(() => {
         const handleKeyDown = (e: KeyboardEvent) => {
+            if (editingTextId) return;
+
             if ((e.key === 'Delete' || e.key === 'Backspace') && selectedIds.length > 0 && activeSlide) {
-                selectedIds.forEach(id => {
-                    dispatch(removeObject({ slideId: activeSlide.id, objectId: id }));
-                });
+                dispatch(removeObjects({ slideId: activeSlide.id, objectIds: selectedIds }));
                 dispatch(clearSelection());
             }
         };
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [selectedIds, activeSlide, dispatch]);
+    }, [selectedIds, activeSlide, dispatch, editingTextId]);
 
     const handleObjectMouseDown = (e: React.MouseEvent, objectId: string) => {
         e.preventDefault();
@@ -92,6 +97,23 @@ function Workspace() {
         };
     };
 
+    const handleStartEdit = (objectId: string) => {
+        setPreviewObjects(null);
+        dispatch(setEditingTextId(objectId));
+    };
+
+    const handleFinishEdit = (objectId: string, newContent: string) => {
+        if (!activeSlide) return;
+        dispatch(
+            updateTextBoxContent({
+                slideId: activeSlide.id,
+                objectId,
+                content: newContent,
+            })
+        );
+        dispatch(setEditingTextId(null));
+        setPreviewObjects(null);
+    };
     useEffect(() => {
         const handleMouseMove = (e: MouseEvent) => {
             if (!activeSlide) return;
@@ -131,12 +153,16 @@ function Workspace() {
             if (!activeSlide) return;
 
             if (dragRef.current?.hasMoved && previewObjects) {
-                previewObjects.forEach(obj => {
-                    const init = dragRef.current!.initialPositions[obj.id];
-                    if (init && (obj.x !== init.x || obj.y !== init.y)) {
-                        dispatch(moveObject({ slideId: activeSlide.id, objectId: obj.id, newX: obj.x, newY: obj.y }));
-                    }
-                });
+                const moves = previewObjects
+                    .filter(obj => {
+                        const init = dragRef.current!.initialPositions[obj.id];
+                        return init && (obj.x !== init.x || obj.y !== init.y);
+                    })
+                    .map(obj => ({ objectId: obj.id, newX: obj.x, newY: obj.y }));
+
+                if (moves.length > 0) {
+                    dispatch(moveObjects({ slideId: activeSlide.id, moves }));
+                }
             }
 
             if (resizeRef.current?.isResizing && previewObjects) {
@@ -178,13 +204,16 @@ function Workspace() {
     return (
         <div className={styles.workspace}>
             <div className={styles.canvasArea} onMouseDown={handleCanvasMouseDown}>
-                <SlidePreview 
-                    slide={{ ...activeSlide, objects: objectsToRender }} 
+                <SlidePreview
+                    slide={{ ...activeSlide, objects: objectsToRender }}
                     isEditor={true}
-                    selectedIds={selectedIds} 
-                    onObjectMouseDown={handleObjectMouseDown} 
+                    selectedIds={selectedIds}
+                    editingTextId={editingTextId}
+                    onObjectMouseDown={handleObjectMouseDown}
                     onObjectResizeMouseDown={handleResizeMouseDown}
                     onSlideMouseDown={handleCanvasMouseDown}
+                    onStartEdit={handleStartEdit}
+                    onFinishEdit={handleFinishEdit}
                 />
             </div>
             <SlideProperties slide={activeSlide} selectedObject={selectedObject} />
